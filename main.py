@@ -1,31 +1,60 @@
 import machine
 import time
 from Pins import Pins
-# Assignation de variable
+from machine import ADC, SPI
+from mfrc522 import MFRC522
+#include <LiquidCrystal.h>
+
+# ========= [Assignation de variable] =========
 
 # Capteur RFID
-RFID_SDA = machine.Pin(Pins.D10)
-RFID_SCK =  machine.Pin(Pins.D13)
-RFID_MOSI =  machine.Pin(Pins.D11)
-RFID_RST =  machine.Pin(Pins.D12)
+rfid = MFRC522(
+    Pins.D13, # SCK
+    Pins.D11, # MOSI
+    Pins.D12, # MISO
+    Pins.D9, # RST
+    Pins.D10 # CS/SDA
+)
 
 # Servo
-servo =  machine.Pin(Pins.D5)
+servo =  machine.Pin(Pins.D2, machine.Pin.OUT)
 
 # Buzzer
-buzzer =  machine.Pin(Pins.D6)
+buzzer =  machine.Pin(Pins.D6, machine.Pin.OUT)
+# .value(0 ou 1) pour utiliser
 
 # Reed Switch
-reed_switch =  machine.Pin(Pins.D7)
+reed_switch =  machine.Pin(Pins.D7, machine.Pin.IN)
 
 # Traffic Light
-TL_Vert =  machine.Pin(Pins.D3)
-TL_Jaune =  machine.Pin(Pins.D4)
-TL_Rouge =  machine.Pin(Pins.D5)
+TL_Vert =  machine.Pin(Pins.D3, machine.Pin.OUT)
+TL_Jaune =  machine.Pin(Pins.D4, machine.Pin.OUT)
+TL_Rouge =  machine.Pin(Pins.D5, machine.Pin.OUT)
 
 # Écran
-ecran_SDA =  machine.Pin(Pins.A4)
-ecran_SCL =  machine.Pin(Pins.A5)
+ecran_SDA =  machine.Pin(Pins.A4, machine.Pin.OUT)
+ecran_SCL =  machine.Pin(Pins.A5, machine.Pin.OUT)
 
 # Potentiomètre
-potentiometre =  machine.Pin(Pins.A0)
+potentiometre = ADC(Pins.A0)
+potentiometre.atten(ADC.ATTN_11DB)
+
+authorized = []
+
+while True:
+    (stat, tag_type) = rfid.request(rfid.REQIDL)
+
+    if stat == rfid.OK:
+        print("Carte détectée")
+
+        (stat, uid) = rfid.anticoll()
+
+        if stat == rfid.OK:
+            print("UID =", uid)
+            if uid == authorized:
+                print("Autorisé")
+            else:
+                buzzer.value(1)
+                time.sleep(0.2)
+                buzzer.value(0)
+    time.sleep(0.2)
