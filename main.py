@@ -1,25 +1,24 @@
-<<<<<<< HEAD
-import machine 
-=======
 import machine
 import os
->>>>>>> 7a1a33c0093cba3bf0fc0b546739cb36ecc6008c
 import time
 from Pins import Pins
 from machine import ADC, SoftSPI
 from mfrc522 import MFRC522
-#include <LiquidCrystal.h>
+
+from machine import Pin, SoftI2C
+import ssd1306
+
+# Exemple avec ESP32 : SDA = GPIO 21, SCL = GPIO 22
+# (Sur Raspberry Pi Pico, utilisez par ex. sda=Pin(0), scl=Pin(1) ou Pin(4)/Pin(5))
+i2c = SoftI2C(sda=Pins.A1, scl=Pins.A2)
+
+oled = ssd1306.SSD1306_I2C(128, 32, i2c)
+
 
 # ========= [Assignation de variable] =========
 
 # Servo
-<<<<<<< HEAD
-servo =  machine.Pin(Pins.D5)
-servo_pwn =machine.PWM(servo)
-servo_pwn.freq(50)
-=======
 servo =  machine.Pin(Pins.D2, machine.Pin.OUT)
->>>>>>> 7a1a33c0093cba3bf0fc0b546739cb36ecc6008c
 
 # Buzzer
 buzzer =  machine.Pin(Pins.D6, machine.Pin.OUT)
@@ -38,62 +37,18 @@ ecran_SDA =  machine.Pin(Pins.A4, machine.Pin.OUT)
 ecran_SCL =  machine.Pin(Pins.A5, machine.Pin.OUT)
 
 # Potentiomètre
-<<<<<<< HEAD
-potentiometre =  machine.Pin(Pins.A0)
-"""
-servo monteur 
-
-try :
-    servo_pwn.duty(25)
-    time.sleep(2)
-
-    servo_pwn.duty(77)
-    time.sleep(2)
-
-    servo_pwn.duty(25)
-    time.sleep(2)
-    
-except KeyboardInterrupt:
-    servo_pwn.duty()
-"""
- 
-
-cur = reed_switch.value()
-prev = cur
-"""
-#Reed switch 
-"""
-while True:
-    cur = reed_switch.value()
-
-    if prev == 0 and cur == 1:
-        print("Porte ouverte")
-    else:
-        print("Porte fermee")
-
-    prev = cur
-    time.sleep(0.1)
-
-
-
-
-
-=======
 potentiometre = ADC(Pins.A0)
 potentiometre.atten(ADC.ATTN_11DB)
 
-authorized = []
-
-last_no_card_message = time.ticks_ms()
+AUTHORIZED_UIDS = {"F3 A2 9D 13"}
 
 
 def run():
-    print(os.uname())
     spi = SoftSPI(
         baudrate=100000,
         polarity=0,
         phase=0,
-        sck=machine.Pin(Pins.D13),
+        servo =  machine.Pin(Pins.D2, machine.Pin.OUT),
         mosi=machine.Pin(Pins.D11),
         miso=machine.Pin(Pins.D12),
     )
@@ -109,21 +64,77 @@ def run():
     print("RC522 ready. Hold one 4-byte UID tag near the reader.")
     while True:
         status, _ = reader.request(reader.REQALL)
-        print("Status:", status)
         if status == reader.OK:
             status, serial = reader.anticoll()
             if status == reader.OK:
                 if serial[0] == 0x88:
                     print("This tag has a longer UID; this example supports 4-byte UIDs only.")
                 else:
-                    print("UID:", " ".join("{:02X}".format(byte) for byte in serial[:4]))
+                    uid_text = " ".join("{:02X}".format(byte) for byte in serial[:4])
+                    print("UID:", uid_text)
+                    if uid_text in AUTHORIZED_UIDS:
+                        print("Card is authorized.")
+                    else:
+                        print("Card is not authorized.")
             else:
                 print("Tag detected but UID could not be read; try one tag at a time.")
             time.sleep(1)
         else:
             time.sleep(0.1)
 
+def test():
+    print("Test traffic light (capteur)")
+    counter = 0
+    while counter < 3:
+        TL_Jaune.value(0)
+        TL_Rouge.value(0)
+        TL_Vert.value(0)
+        time.sleep(0.5)
+        TL_Jaune.value(1)
+        TL_Rouge.value(0)
+        TL_Vert.value(0)
+        time.sleep(0.5)
+        TL_Jaune.value(0)
+        TL_Rouge.value(1)
+        TL_Vert.value(0)
+        time.sleep(0.5)
+        TL_Jaune.value(0)
+        TL_Rouge.value(0)
+        TL_Vert.value(1)
+        time.sleep(0.5)
+        counter += 1
+
+    print("Test potentiomètre (sortie)")
+    while counter < 6:
+        valeur = potentiometre.read()
+        print("Valeur du potentiomètre:", valeur)
+        time.sleep(0.5)
+        counter += 1
+
+    print("Buzzer test (sortie)")
+    while counter < 9:
+        buzzer.value(1)
+        time.sleep(0.5)
+        buzzer.value(0)
+        time.sleep(0.5)
+        counter += 1
+
+    print("Reed switch test (capteur)")
+    while counter < 12:
+        if reed_switch.value() == 1:
+            print("Reed switch activated")
+        else:
+            print("Reed switch not activated")
+        time.sleep(0.5)
+        counter += 1
+
+    print("Done testing all components.")
+
+def display_message(message):
+    oled.fill(0)  # Efface l'écran
+    oled.text(message, 0, 0)  # Affiche le message à la position (0, 0)
+    oled.show()  # Met à jour l'affichage
 
 if __name__ == "__main__":
+    # test()
     run()
->>>>>>> 7a1a33c0093cba3bf0fc0b546739cb36ecc6008c
