@@ -1,20 +1,12 @@
 import machine
+import os
 import time
 from Pins import Pins
-from machine import ADC, SPI
+from machine import ADC, SoftSPI
 from mfrc522 import MFRC522
 #include <LiquidCrystal.h>
 
 # ========= [Assignation de variable] =========
-
-# Capteur RFID
-rfid = MFRC522(
-    Pins.D13, # SCK
-    Pins.D11, # MOSI
-    Pins.D12, # MISO
-    Pins.D9, # RST
-    Pins.D10 # CS/SDA
-)
 
 # Servo
 servo =  machine.Pin(Pins.D2, machine.Pin.OUT)
@@ -41,20 +33,45 @@ potentiometre.atten(ADC.ATTN_11DB)
 
 authorized = []
 
-while True:
-    (stat, tag_type) = rfid.request(rfid.REQIDL)
+last_no_card_message = time.ticks_ms()
 
-    if stat == rfid.OK:
-        print("Carte détectée")
 
-        (stat, uid) = rfid.anticoll()
+def run():
+    print(os.uname())
+    spi = SoftSPI(
+        baudrate=100000,
+        polarity=0,
+        phase=0,
+        sck=machine.Pin(Pins.D13),
+        mosi=machine.Pin(Pins.D11),
+        miso=machine.Pin(Pins.D12),
+    )
+    reader = MFRC522(spi=spi, gpioRst=Pins.D9, gpioCs=Pins.D10) # reset and SDA
 
-        if stat == rfid.OK:
-            print("UID =", uid)
-            if uid == authorized:
-                print("Autorisé")
+    version = reader._rreg(0x37)
+    print("MFRC522 version: 0x{:02X}".format(version))
+    if version in (0x00, 0xFF):
+        raise RuntimeError(
+            "RC522 not responding (version 0x{:02X}); check power and SPI wiring".format(version)
+        )
+
+    print("RC522 ready. Hold one 4-byte UID tag near the reader.")
+    while True:
+        status, _ = reader.request(reader.REQALL)
+        print("Status:", status)
+        if status == reader.OK:
+            status, serial = reader.anticoll()
+            if status == reader.OK:
+                if serial[0] == 0x88:
+                    print("This tag has a longer UID; this example supports 4-byte UIDs only.")
+                else:
+                    print("UID:", " ".join("{:02X}".format(byte) for byte in serial[:4]))
             else:
-                buzzer.value(1)
-                time.sleep(0.2)
-                buzzer.value(0)
-    time.sleep(0.2)
+                print("Tag detected but UID could not be read; try one tag at a time.")
+            time.sleep(1)
+        else:
+            time.sleep(0.1)
+
+
+if __name__ == "__main__":
+    run()
