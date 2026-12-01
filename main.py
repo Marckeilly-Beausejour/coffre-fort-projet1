@@ -1,15 +1,11 @@
 import machine
-import os
 import time
 from Pins import Pins
-from machine import ADC, SoftSPI
-from mfrc522 import MFRC522
+from machine import ADC, SoftSPI, SoftI2C
 
-from machine import Pin, SoftI2C
+from mfrc522 import MFRC522
 import ssd1306
 
-# Exemple avec ESP32 : SDA = GPIO 21, SCL = GPIO 22
-# (Sur Raspberry Pi Pico, utilisez par ex. sda=Pin(0), scl=Pin(1) ou Pin(4)/Pin(5))
 i2c = SoftI2C(sda=Pins.A1, scl=Pins.A2)
 
 oled = ssd1306.SSD1306_I2C(128, 32, i2c)
@@ -63,21 +59,40 @@ def run():
 
     print("RC522 ready. Hold one 4-byte UID tag near the reader.")
     while True:
+        display_message("Verouiller")
+        traffic_light("eteint")
+
         status, _ = reader.request(reader.REQALL)
         if status == reader.OK:
             status, serial = reader.anticoll()
             if status == reader.OK:
                 if serial[0] == 0x88:
-                    print("This tag has a longer UID; this example supports 4-byte UIDs only.")
+                    display_message("Tag invalide, réessayez")
                 else:
-                    uid_text = " ".join("{:02X}".format(byte) for byte in serial[:4])
-                    print("UID:", uid_text)
-                    if uid_text in AUTHORIZED_UIDS:
-                        print("Card is authorized.")
+                    if badge_scanner(serial):
+                        traffic_light("vert")
+                        buzzer_beep(1)
+                        display_message("Déverrouillage...")
+                        # [Déverrouillage du coffre-fort (servo) + Reed Switch]
+                        display_message("Déverouillé")
+                        while reed_switch.value() == 0:
+                            time.sleep(0.1)
+
+                        delai = potentiometre_timer() * 1000
+                        actual_time = time.ticks_ms()
+
+                        while time.ticks_diff(time.ticks_ms(), actual_time) < delai and reed_switch.value() == 1:
+                            display_message("Coffre ouvert")
+
+                        
                     else:
-                        print("Card is not authorized.")
+                        display_message("Accès refusé")
+                        buzzer_beep(3)
+                        traffic_light("rouge")
+                        time.sleep(1)
             else:
-                print("Tag detected but UID could not be read; try one tag at a time.")
+                display_message("Tag détecté mais lecture échouée")
+                buzzer_beep(5)
             time.sleep(1)
         else:
             time.sleep(0.1)
@@ -134,6 +149,38 @@ def display_message(message):
     oled.fill(0)  # Efface l'écran
     oled.text(message, 0, 0)  # Affiche le message à la position (0, 0)
     oled.show()  # Met à jour l'affichage
+
+def traffic_light(color):
+    TL_Vert.value(0)
+    TL_Jaune.value(0)
+    TL_Rouge.value(0)
+
+    if color == "vert":
+        TL_Vert.value(1)
+    elif color == "jaune":
+        TL_Jaune.value(1)
+    elif color == "rouge":
+        TL_Rouge.value(1)
+
+def potentiometre_timer():
+    valeur = potentiometre.read()
+    delai = valeur * 60 / 4095
+    return delai
+
+def buzzer_beep(duration):
+    while duration > 0:
+        buzzer.value(1)
+        time.sleep(0.1)
+        buzzer.value(0)
+        time.sleep(0.1)
+        duration -= 1
+
+def badge_scanner(serial):
+    if serial[0] == 0x88:
+        return False
+
+    uid_text = " ".join("{:02X}".format(byte) for byte in serial[:4])
+    return uid_text in AUTHORIZED_UIDS
 
 if __name__ == "__main__":
     # test()
