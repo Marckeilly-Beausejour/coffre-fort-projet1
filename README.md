@@ -38,16 +38,45 @@
 | LCD (SCL) | A5 |
 | Potentiomètre | A0 |
 
+## Diagrame 
 
-## Répartion des taches 
+##### Le diagramme se trouve à ce lien.: 
+###### https://collegemv-my.sharepoint.com/:w:/g/personal/6245604_cegepmv_ca/IQDzaP-k0uw9T6va2_D_vKH0AcZxHi4XBeS2-OAOQJNMOyU?e=OyMvbT
+
+
+
+## Répartion des tâches 
 
 ## Mathieu 
-#### Il fera l’installation du RFID, le servo, le Reed switch, le buzzer et l’écran. Côté script principalement.
-
+#### Il fera l’instalation du RFID, le buzzer, traffic light et l’écran. Côté script principalement 
 ## Samuel 
 
-#### Il fera la maquette ainsi que l’installation des câbles, l’aspect esthétique et fonctionnel du coffre, la programmation du potentiomètre et du Traffic Light.
+####  Il fera la Maquette ainsi que l’instalation des câbles, l’aspect esthétique et fonctionnel du coffre, la programmation du reed switch et le moteur
 
 # Livrable 2
+
+## Composant nouveau 
+
+## Servo monteur 
+### À quoi sert le servo moteur ?
+
+#### Un servo moteur permet de contrôler la position d'un axe à un angle précis. Il est utilisé dans plusieurs projets électroniques pour effectuer des mouvements contrôlés. Dans notre projet, le servo moteur servira à actionner le mécanisme de verrouillage et de déverrouillage du coffre-fort. Il changera de position selon les commandes envoyées par l'Arduino.
+
+### Comment fonctionne-t-il ?
+#### le servo moteur reçoit un signal de commande qui lui indique à quelle position il doit se déplacer. entre 
+#####  0° : position de départ.
+##### 90° : position intermédiaire.
+##### 180° : position opposée .
+
+#### Comment le brancher
+
+| Fil | Fonction | Branchement dans notre projet |
+|---|---|---|
+| Rouge | Alimentation positive | 5 V adapté |
+| Brun ou  | Masse (GND) | GND |
+| Jaune ou orange | Signal de commande | D5 |
+
+#### Souce : https://docs.arduino.cc/learn/electronics/servo-motors/ 
+
 
 
