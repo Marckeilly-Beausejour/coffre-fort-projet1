@@ -28,9 +28,6 @@ TL_Vert =  machine.Pin(Pins.D3, machine.Pin.OUT)
 TL_Jaune =  machine.Pin(Pins.D4, machine.Pin.OUT)
 TL_Rouge =  machine.Pin(Pins.D5, machine.Pin.OUT)
 
-# Écran
-ecran_SDA =  machine.Pin(Pins.A4, machine.Pin.OUT)
-ecran_SCL =  machine.Pin(Pins.A5, machine.Pin.OUT)
 
 # Potentiomètre
 potentiometre = ADC(Pins.A0)
@@ -44,7 +41,7 @@ def run():
         baudrate=100000,
         polarity=0,
         phase=0,
-        servo =  machine.Pin(Pins.D2, machine.Pin.OUT),
+        sck=machine.Pin(Pins.D13),
         mosi=machine.Pin(Pins.D11),
         miso=machine.Pin(Pins.D12),
     )
@@ -59,6 +56,8 @@ def run():
 
     print("RC522 ready. Hold one 4-byte UID tag near the reader.")
     while True:
+        buzzer.value(0)
+        
         display_message("Verouiller")
         traffic_light("eteint")
 
@@ -73,23 +72,36 @@ def run():
                         traffic_light("vert")
                         buzzer_beep(1)
                         display_message("Déverrouillage...")
+                        traffic_light("eteint")
+                        time.sleep(1)
                         # [Déverrouillage du coffre-fort (servo) + Reed Switch]
                         display_message("Déverouillé")
                         while reed_switch.value() == 0:
                             time.sleep(0.1)
 
+                        traffic_light("jaune")
                         delai = potentiometre_timer() * 1000
                         actual_time = time.ticks_ms()
 
                         while time.ticks_diff(time.ticks_ms(), actual_time) < delai and reed_switch.value() == 1:
                             display_message("Coffre ouvert")
 
-                        
+                        display_message("Fermez le coffre")
+
+                        while reed_switch.value() == 1:
+                            buzzer_beep(1)
+
+                        traffic_light("eteint")
+                        display_message("Verouillage...")
+                        # [Verrouillage du coffre-fort (servo)]
+                        display_message("Verouiller")
+
                     else:
                         display_message("Accès refusé")
                         buzzer_beep(3)
                         traffic_light("rouge")
                         time.sleep(1)
+                        traffic_light("eteint")
             else:
                 display_message("Tag détecté mais lecture échouée")
                 buzzer_beep(5)
