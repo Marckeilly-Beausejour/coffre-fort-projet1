@@ -1,4 +1,4 @@
-import machine, PWM
+import machine
 import time
 from Pins import Pins
 from machine import ADC, SoftSPI, SoftI2C
@@ -70,30 +70,34 @@ def run():
             status, serial = reader.anticoll()
             if status == reader.OK:
                 if serial[0] == 0x88:
+                    print(6)
                     display_message("Tag invalide, réessayez")
                 else:
                     if badge_scanner(serial):
                         traffic_light("vert")
                         buzzer_beep(1)
-                        display_message("Déverrouillage...")
+                        time.sleep(0.5)
                         traffic_light("eteint")
+                        display_message("Deverrouillage...")
                         time.sleep(1)
                         # [Déverrouillage du coffre-fort (servo) + Reed Switch]
                         deverrouiller_servo()
-                        display_message("Déverouillé")
-                        while reed_switch.value() == 0:
+                        display_message("Deverouille")
+                        while reed_switch.value() == 1:
                             time.sleep(0.1)
 
                         traffic_light("jaune")
                         delai = potentiometre_timer() * 1000
-                        actual_time = time.ticks_ms()
+                        start_time = time.ticks_ms()
 
-                        while time.ticks_diff(time.ticks_ms(), actual_time) < delai and reed_switch.value() == 1:
-                            display_message("Coffre ouvert")
+                        while time.ticks_diff(time.ticks_ms(), start_time) < delai and reed_switch.value() == 0:
+                            temps_restant = int(delai - time.ticks_diff(time.ticks_ms(), start_time)) // 1000
+                            display_message_deux_lignes("Coffre ouvert", "Delai: {}".format(temps_restant))
 
                         display_message("Fermez le coffre")
 
-                        while reed_switch.value() == 1:
+                        while reed_switch.value() == 0:
+                            display_message_deux_lignes("Alerte coffre", "ouvert")
                             buzzer_beep(1)
 
                         traffic_light("eteint")
@@ -103,13 +107,13 @@ def run():
                         display_message("Verouiller")
 
                     else:
-                        display_message("Accès refusé")
+                        display_message("Acces refuse")
                         buzzer_beep(3)
                         traffic_light("rouge")
-                        time.sleep(1)
+                        time.sleep(2)
                         traffic_light("eteint")
             else:
-                display_message("Tag détecté mais lecture échouée")
+                display_message_deux_lignes("Tag detecte", "lecture échouee")
                 buzzer_beep(5)
             time.sleep(1)
         else:
@@ -160,8 +164,9 @@ def test():
             print("Reed switch not activated")
         time.sleep(0.5)
         counter += 1
-
-    print("Done testing all components.")
+    print("Test écran OLED")
+    display_message("Test écran OLED")
+    time.sleep(2)
 
     print("Test servo moteur")
     deverrouiller_servo()
@@ -170,12 +175,21 @@ def test():
     verrouiller_servo()
     time.sleep(2)
 
+    print("Done testing all components.")
     
 
 def display_message(message):
-    oled.fill(0)  # Efface l'écran
-    oled.text(message, 0, 0)  # Affiche le message à la position (0, 0)
-    oled.show()  # Met à jour l'affichage
+    oled.fill(0)                  # Efface l'écran
+    oled.text(message, 0, 0)    # Ligne 1 (y = 0)
+    oled.rect(0, 0, 128, 32, 1)   # Bordure autour de l'écran
+    oled.show()
+
+def display_message_deux_lignes(message1, message2):
+    oled.fill(0)                  # Efface l'écran
+    oled.text(message1, 0, 0)     # Ligne 1 (y = 0)
+    oled.text(message2, 0, 16)    # Ligne 2 (y = 16)
+    oled.rect(0, 0, 128, 32, 1)   # Bordure autour de l'écran
+    oled.show()
 
 def traffic_light(color):
     TL_Vert.value(0)
