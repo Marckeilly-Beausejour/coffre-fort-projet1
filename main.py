@@ -1,4 +1,4 @@
-import machine
+import machine, PWM
 import time
 from Pins import Pins
 from machine import ADC, SoftSPI, SoftI2C
@@ -15,6 +15,10 @@ oled = ssd1306.SSD1306_I2C(128, 32, i2c)
 
 # Servo
 servo =  machine.Pin(Pins.D2, machine.Pin.OUT)
+servo_pwm = machine.PWM(servo)
+servo_pwm.freq(50)
+MIN= 25 
+MAX = 77
 
 # Buzzer
 buzzer =  machine.Pin(Pins.D6, machine.Pin.OUT)
@@ -75,6 +79,7 @@ def run():
                         traffic_light("eteint")
                         time.sleep(1)
                         # [Déverrouillage du coffre-fort (servo) + Reed Switch]
+                        deverrouiller_servo()
                         display_message("Déverouillé")
                         while reed_switch.value() == 0:
                             time.sleep(0.1)
@@ -94,6 +99,7 @@ def run():
                         traffic_light("eteint")
                         display_message("Verouillage...")
                         # [Verrouillage du coffre-fort (servo)]
+                        verrouiller_servo()
                         display_message("Verouiller")
 
                     else:
@@ -157,6 +163,15 @@ def test():
 
     print("Done testing all components.")
 
+    print("Test servo moteur")
+    deverrouiller_servo()
+    time.sleep(2)
+
+    verrouiller_servo()
+    time.sleep(2)
+
+    
+
 def display_message(message):
     oled.fill(0)  # Efface l'écran
     oled.text(message, 0, 0)  # Affiche le message à la position (0, 0)
@@ -186,6 +201,20 @@ def buzzer_beep(duration):
         buzzer.value(0)
         time.sleep(0.1)
         duration -= 1
+
+def deverrouiller_servo():
+    cycle = MIN
+    while cycle < MAX:
+        cycle += 1
+        servo_pwm.duty(cycle)
+        time.sleep(0.05)
+
+def verrouiller_servo():
+    cycle = MAX 
+    while cycle > MIN:
+        cycle -= 1
+        servo_pwm.duty(cycle)
+        time.sleep(0.05)
 
 def badge_scanner(serial):
     if serial[0] == 0x88:
