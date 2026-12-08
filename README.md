@@ -78,5 +78,37 @@
 
 #### Souce : https://docs.arduino.cc/learn/electronics/servo-motors/ 
 
+# Livrable 3
 
+## Scénario principal fonctionnel
+
+#### Le coffre-fort intelligent fonctionne à l’aide d’un lecteur RFID. Lorsqu’une carte RFID est présentée devant le lecteur, le système vérifie si son identifiant est autorisé.Si la carte est autorisée, le système active la led  verte, fait sonner le buzzer et commande le servomoteur pour déverrouiller le coffre-fort. Le capteur Reed Switch détecte ensuite l’ouverture de la porte. Lorsque le coffre est ouvert, la led  jaune s’allume et le potentiomètre détermine le temps pendant lequel le coffre peut rester ouvert. L’écran OLED affiche les différents messages selon l’état du coffre. Lorsque le temps est écoulé, le système demande de fermer le coffre. Si la porte reste ouverte, le buzzer sonne jusqu’à sa fermeture. Le servomoteur verrouille ensuite le coffre.Si une carte non autorisée est présentée, le système affiche « Accès refusé », active la led rouge et fait sonner le buzzer.
+
+## États ou modes de fonctionnement implantés
+
+##### Les différents états du coffre-fort sont indiqués à l’aide des led , du buzzer et de l’écran OLED.
+
+- **Coffre verrouillé :** le servomoteur maintient le mécanisme verrouillé et l’écran affiche « Verouiller ».
+- **Déverrouillage :** lorsqu’une carte autorisée est détectée, la led verte s’allume, le buzzer sonne et le servomoteur déverrouille le coffre.
+- **Coffre ouvert :** le capteur Reed Switch détecte l’ouverture de la porte. La led jaune s’allume et le potentiomètre détermine le temps d’ouverture.
+- **Fermeture du coffre :** lorsque le temps est écoulé, l’écran affiche « Fermez le coffre » et le buzzer sonne tant que la porte reste ouverte.
+- **Accès refusé :** lorsqu’une carte non autorisée est détectée, la led rouge s’allume, le buzzer sonne et l’écran affiche « Accès refusé ».
+
+## Gestion non bloquante des tâches
+
+##### Le programme utilise `time.ticks_ms()` et `time.ticks_diff()` pour mesurer le temps d'ouverture du coffre sans utiliser une longue pause pour effectuer le compte à rebours.Cependant, certaines parties du programme utilisent encore `time.sleep()`, notamment le déplacement du servomoteur, les sons du buzzer et certaines temporisations. Le programme n'est donc pas entièrement non bloquant.
+
+## Premier test complet du système
+
+#### Le premier test complet permet de vérifier le fonctionnement des différents composants du coffre-fort et leur communication avec le programme.Les composants sont testés individuellement avant de vérifier leur fonctionnement ensemble :
+
+- **Lecteur RFID :** vérifier la détection des cartes et l'identification de la carte autorisée.
+- **Servomoteur :** vérifier le mouvement de déverrouillage et de verrouillage.
+- **Capteur Reed Switch :** vérifier la détection de l'ouverture et de la fermeture de la porte.
+- **Potentiomètre :** vérifier la lecture de sa valeur et son utilisation pour déterminer le temps d'ouverture.
+- **led :** vérifier l'allumage des couleurs verte, jaune et rouge selon les états du coffre.
+- **Buzzer :** vérifier les sons lors d'un accès autorisé, d'un accès refusé et lorsque le coffre reste ouvert.
+- **Écran OLED :** vérifier l'affichage des messages pendant les différentes étapes.
+
+#### Le test final consiste à présenter une carte RFID autorisée, ouvrir le coffre, vérifier le compte à rebours, fermer la porte et confirmer que le servomoteur verrouille le coffre. Un test avec une carte non autorisée permet également de vérifier le refus d'accès.
 
