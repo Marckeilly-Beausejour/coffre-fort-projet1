@@ -57,8 +57,6 @@ def run():
         raise RuntimeError(
             "RC522 not responding (version 0x{:02X}); check power and SPI wiring".format(version)
         )
-
-    print("RC522 ready. Hold one 4-byte UID tag near the reader.")
     while True:
         buzzer.value(0)
         
@@ -239,4 +237,13 @@ def badge_scanner(serial):
 
 if __name__ == "__main__":
     # test()
-    run()
+    try:
+        run()
+    except KeyboardInterrupt:
+        oled.fill(0)
+        oled.show()
+        traffic_light("eteint")
+        buzzer.value(0)
+
+    except Exception as e:
+        print(f"An error occurred: {e}")
