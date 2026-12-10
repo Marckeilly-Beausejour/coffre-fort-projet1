@@ -17,8 +17,8 @@ oled = ssd1306.SSD1306_I2C(128, 32, i2c)
 servo =  machine.Pin(Pins.D2, machine.Pin.OUT)
 servo_pwm = machine.PWM(servo)
 servo_pwm.freq(50)
-MIN= 25 
-MAX = 77
+MIN= 0 
+MAX = 55
 
 # Buzzer
 buzzer =  machine.Pin(Pins.D6, machine.Pin.OUT)
@@ -81,20 +81,20 @@ def run():
                         # [Déverrouillage du coffre-fort (servo) + Reed Switch]
                         deverrouiller_servo()
                         display_message("Deverouille")
-                        while reed_switch.value() == 1:
+                        while reed_switch.value() == 0:
                             time.sleep(0.1)
 
                         traffic_light("jaune")
                         delai = potentiometre_timer() * 1000
                         start_time = time.ticks_ms()
 
-                        while time.ticks_diff(time.ticks_ms(), start_time) < delai and reed_switch.value() == 0:
+                        while time.ticks_diff(time.ticks_ms(), start_time) < delai and reed_switch.value() == 1:
                             temps_restant = int(delai - time.ticks_diff(time.ticks_ms(), start_time)) // 1000
                             display_message_deux_lignes("Coffre ouvert", "Delai: {}".format(temps_restant))
 
                         display_message("Fermez le coffre")
 
-                        while reed_switch.value() == 0:
+                        while reed_switch.value() == 1:
                             display_message_deux_lignes("Alerte coffre", "ouvert")
                             buzzer_beep(1)
 
@@ -213,6 +213,20 @@ def buzzer_beep(duration):
         buzzer.value(0)
         time.sleep(0.1)
         duration -= 1
+
+# def deverrouiller_servo():
+    # cycle = MIN
+    # while cycle < MAX:
+    #     cycle += 1
+    #     servo_pwm.duty(cycle)
+    #     time.sleep(0.05)
+
+# def deverrouiller_servo():
+#     cycle = MAX
+#     while cycle > MIN:
+#         cycle -= 1
+#         servo_pwm.duty(cycle)
+#         time.sleep(0.05)
 
 def deverrouiller_servo():
     cycle = MIN
