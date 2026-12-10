@@ -17,8 +17,8 @@ oled = ssd1306.SSD1306_I2C(128, 32, i2c)
 servo =  machine.Pin(Pins.D2, machine.Pin.OUT)
 servo_pwm = machine.PWM(servo)
 servo_pwm.freq(50)
-MIN= 0 
-MAX = 55
+MIN= 25
+MAX = 77
 
 # Buzzer
 buzzer =  machine.Pin(Pins.D6, machine.Pin.OUT)
@@ -78,7 +78,6 @@ def run():
                         traffic_light("eteint")
                         display_message("Deverrouillage...")
                         time.sleep(1)
-                        # [Déverrouillage du coffre-fort (servo) + Reed Switch]
                         deverrouiller_servo()
                         display_message("Deverouille")
                         while reed_switch.value() == 0:
@@ -100,7 +99,6 @@ def run():
 
                         traffic_light("eteint")
                         display_message("Verouillage...")
-                        # [Verrouillage du coffre-fort (servo)]
                         verrouiller_servo()
                         display_message("Verouiller")
 
@@ -214,33 +212,17 @@ def buzzer_beep(duration):
         time.sleep(0.1)
         duration -= 1
 
-# def deverrouiller_servo():
-    # cycle = MIN
-    # while cycle < MAX:
-    #     cycle += 1
-    #     servo_pwm.duty(cycle)
-    #     time.sleep(0.05)
-
-# def deverrouiller_servo():
-#     cycle = MAX
-#     while cycle > MIN:
-#         cycle -= 1
-#         servo_pwm.duty(cycle)
-#         time.sleep(0.05)
 
 def deverrouiller_servo():
-    cycle = MIN
-    while cycle < MAX:
-        cycle += 1
-        servo_pwm.duty(cycle)
-        time.sleep(0.05)
+    servo_pwm.duty(25)
+    time.sleep(0.05)
+
 
 def verrouiller_servo():
-    cycle = MAX 
-    while cycle > MIN:
-        cycle -= 1
-        servo_pwm.duty(cycle)
-        time.sleep(0.05)
+    time.sleep(1)
+    servo_pwm.duty(65)
+    time.sleep(0.03)
+
 
 def badge_scanner(serial):
     if serial[0] == 0x88:
